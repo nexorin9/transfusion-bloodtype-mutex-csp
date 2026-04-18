@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 输血申请血型互斥CSP实时拦截器{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">🩸 输血申请血型互斥CSP实时拦截器</h1>
+    <p style="margin-bottom: 1rem; color: #666;">
+        基于CSP约束求解器建模输血申请血型互斥规则，在开立时实时拦截血型/Rh/抗体互斥的申请，
+        输出Ledger式拦截清单供输血科主任整改。纯规则引擎，无LLM幻觉风险。
+    </p>
+</div>
+
+<div class="form-row" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
+        <h3 style="margin-bottom: 0.5rem;">单条检测</h3>
+        <p style="color: #888; font-size: 0.9rem; margin-bottom: 1rem;">输入患者和申请信息，实时检测血型兼容性</p>
+        <a href="{{ url_for('check_page') }}" class="btn btn-primary">立即检测</a>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📁</div>
+        <h3 style="margin-bottom: 0.5rem;">批量上传</h3>
+        <p style="color: #888; font-size: 0.9rem; margin-bottom: 1rem;">上传CSV/Excel文件，批量检测输血申请</p>
+        <a href="{{ url_for('batch_page') }}" class="btn btn-primary">上传文件</a>
+    </div>
+
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📋</div>
+        <h3 style="margin-bottom: 0.5rem;">Ledger台账</h3>
+        <p style="color: #888; font-size: 0.9rem; margin-bottom: 1rem;">查看所有违规记录，支持筛选和导出</p>
+        <a href="{{ url_for('ledger_page') }}" class="btn btn-primary">查看台账</a>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">⚙️ 功能说明</h2>
+    <div class="form-row">
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">🔒 血型互斥规则</h4>
+            <p style="color: #666; font-size: 0.9rem;">
+                基于医学原理的ABO/Rh血型互斥规则建模，O型可给A/B/AB型输血但反之不行，Rh阴性患者不能接受Rh阳性血。
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">🧪 抗体互斥规则</h4>
+            <p style="color: #666; font-size: 0.9rem;">
+                抗体筛查阳性患者只能接受对应抗原阴性的血液；常见抗体抗D、抗E、抗C等与对应Rh抗原互斥。
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">⚠️ 交叉配血规则</h4>
+            <p style="color: #666; font-size: 0.9rem;">
+                主侧交叉配血阳性时绝对禁止输血；次侧交叉配血阳性时需评估风险；紧急情况下有特殊处理规则。
+            </p>
+        </div>
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">🤰 妊娠相关规则</h4>
+            <p style="color: #666; font-size: 0.9rem;">
+                育龄期女性Rh阴性患者如Rh阳性胎儿妊娠史，需特别关注抗D抗体风险；输血申请时关联患者妊娠状态。
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">📖 使用方式</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">💻 命令行方式</h4>
+            <pre style="background: #1e3a5f; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem;"># 单条检测
+python cli.py check \
+  --patient-id P001 \
+  --patient-blood-type A \
+  --patient-rh positive \
+  --request-id R001 \
+  --donor-blood-type B \
+  --donor-rh positive
+
+# 批量检测
+python cli.py batch -i data/requests.csv
+
+# 启动Web服务
+python cli.py serve</pre>
+        </div>
+        <div>
+            <h4 style="color: #2c5282; margin-bottom: 0.5rem;">🌐 Web界面</h4>
+            <p style="color: #666; margin-bottom: 0.5rem;">访问以下地址使用图形界面：</p>
+            <code style="background: #edf2f7; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.9rem;">
+                http://127.0.0.1:5000
+            </code>
+            <p style="color: #888; font-size: 0.85rem; margin-top: 0.5rem;">
+                首次使用需先运行 <code>python cli.py serve</code> 启动服务
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

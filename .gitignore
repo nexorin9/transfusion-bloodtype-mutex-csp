@@ -1,0 +1,23 @@
+# Environment
+.env
+venv/
+.venv/
+node_modules/
+target/
+dist/
+build/
+coverage/
+data/
+logs/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+score.json
+*.pyc
+*.pyo
+*.log
+*.tmp
+*.temp
+.DS_Store
+*.egg-info/

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Ledger台账 - 输血申请血型互斥CSP实时拦截器{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">📋 Ledger台账 - 违规记录追踪</h1>
+
+    <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">违规类型</label>
+            <select id="filterType" class="form-select" style="width: auto;">
+                <option value="">全部</option>
+                <option value="血型互斥">血型互斥</option>
+                <option value="抗体互斥">抗体互斥</option>
+                <option value="交叉配血互斥">交叉配血互斥</option>
+                <option value="妊娠相关">妊娠相关</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">严重程度</label>
+            <select id="filterSeverity" class="form-select" style="width: auto;">
+                <option value="">全部</option>
+                <option value="极高">极高</option>
+                <option value="高">高</option>
+                <option value="中高">中高</option>
+                <option value="中">中</option>
+                <option value="低">低</option>
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">状态</label>
+            <select id="filterStatus" class="form-select" style="width: auto;">
+                <option value="">全部</option>
+                <option value="待整改">待整改</option>
+                <option value="已整改">已整改</option>
+                <option value="无法整改">无法整改</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 0.5rem; align-items: flex-end;">
+            <button class="btn btn-primary" onclick="loadLedger(1)">筛选</button>
+            <button class="btn btn-outline" onclick="clearFilters()">清除</button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="margin: 0;">违规记录列表</h2>
+        <button class="btn btn-success" onclick="exportLedger()">📥 导出CSV</button>
+    </div>
+
+    <div id="ledgerTable">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: #f7fafc;">
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">序号</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">患者ID</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">申请单号</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">违规类型</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">严重程度</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">违规描述</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">状态</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">发现时间</th>
+                    <th style="padding: 0.75rem; text-align: left; border: 1px solid #ddd;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="ledgerBody">
+                <tr><td colspan="9" style="padding: 2rem; text-align: center; color: #888;">加载中...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="pagination" style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1rem;"></div>
+</div>
+
+<script>
+let currentPage = 1;
+let totalPages = 1;
+
+async function loadLedger(page) {
+    currentPage = page || 1;
+    const type = document.getElementById('filterType').value;
+    const severity = document.getElementById('filterSeverity').value;
+    const status = document.getElementById('filterStatus').value;
+
+    const params = new URLSearchParams({
+        page: currentPage,
+        page_size: 20
+    });
+    if (type) params.append('type', type);
+    if (severity) params.append('severity', severity);
+    if (status) params.append('status', status);
+
+    const resp = await fetch('/api/ledger?' + params.toString());
+    const result = await resp.json();
+
+    if (result.success) {
+        renderLedger(result.data);
+        renderPagination(result.total, result.page, result.total_pages);
+    } else {
+        document.getElementById('ledgerBody').innerHTML = '<tr><td colspan="9" style="padding: 2rem; text-align: center; color: #c53030;">加载失败: ' + result.error + '</td></tr>';
+    }
+}
+
+function renderLedger(data) {
+    const tbody = document.getElementById('ledgerBody');
+
+    if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="padding: 2rem; text-align: center; color: #888;">暂无数据</td></tr>';
+        return;
+    }
+
+    let html = '';
+    data.forEach(function(entry, idx) {
+        const patient = entry.patient || {};
+        const request = entry.transfusion_request || {};
+        const violations = entry.violations || [];
+        const summary = entry.summary || {};
+
+        violations.forEach(function(v, vidx) {
+            const severityColor = v.severity === '极高' || v.severity === '高' ? '#e53e3e' :
+                                v.severity === '中高' || v.severity === '中' ? '#dd6b20' : '#38a169';
+            const statusClass = entry.status === '已整改' ? 'alert-success' : 'alert-warning';
+
+            html += '<tr style="border-bottom: 1px solid #eee;">';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">' + ((currentPage-1)*20 + idx + 1) + '</td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">' + (patient.patient_id || '-') + '</td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">' + (request.request_id || '-') + '</td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;"><span style="color: #c53030;">' + v.violation_type + '</span></td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;"><span style="color:' + severityColor + '; font-weight: bold;">' + v.severity + '</span></td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">' + v.description + '</td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;"><span class="alert ' + statusClass + '" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">' + entry.status + '</span></td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">' + (entry.generated_at || '-') + '</td>';
+            html += '<td style="padding: 0.75rem; border: 1px solid #ddd;">';
+            if (entry.status !== '已整改') {
+                html += '<button class="btn btn-success" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="markResolved(\'' + entry.id + '\')">标记整改</button>';
+            }
+            html += '</td></tr>';
+        });
+    });
+
+    tbody.innerHTML = html;
+}
+
+function renderPagination(total, page, totalPages) {
+    this.totalPages = totalPages;
+    const div = document.getElementById('pagination');
+    let html = '';
+
+    if (totalPages > 1) {
+        html += '<button class="btn btn-outline" ' + (page > 1 ? 'onclick="loadLedger(' + (page-1) + ')"' : 'disabled') + '>上一页</button>';
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === page) {
+                html += '<button class="btn btn-primary" style="min-width: 2rem;">' + i + '</button>';
+            } else if (i === 1 || i === totalPages || (i >= page - 2 && i <= page + 2)) {
+                html += '<button class="btn btn-outline" onclick="loadLedger(' + i + ')">' + i + '</button>';
+            } else if (i === page - 3 || i === page + 3) {
+                html += '<span style="padding: 0 0.5rem;">...</span>';
+            }
+        }
+        html += '<button class="btn btn-outline" ' + (page < totalPages ? 'onclick="loadLedger(' + (page+1) + ')"' : 'disabled') + '>下一页</button>';
+    }
+
+    div.innerHTML = html;
+}
+
+function clearFilters() {
+    document.getElementById('filterType').value = '';
+    document.getElementById('filterSeverity').value = '';
+    document.getElementById('filterStatus').value = '';
+    loadLedger(1);
+}
+
+async function markResolved(id) {
+    try {
+        const resp = await fetch('/api/ledger/' + id, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({status: '已整改'})
+        });
+        const result = await resp.json();
+        if (result.success) {
+            loadLedger(currentPage);
+        } else {
+            alert('更新失败: ' + result.error);
+        }
+    } catch (err) {
+        alert('请求失败: ' + err.message);
+    }
+}
+
+async function exportLedger() {
+    try {
+        const resp = await fetch('/api/export');
+        const result = await resp.json();
+        if (result.success) {
+            const blob = new Blob([result.data], {type: 'text/csv;charset=utf-8-sig'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ledger_export_' + new Date().toISOString().slice(0,10) + '.csv';
+            a.click();
+        } else {
+            alert('导出失败: ' + result.error);
+        }
+    } catch (err) {
+        alert('请求失败: ' + err.message);
+    }
+}
+
+// Initial load
+loadLedger(1);
+</script>
+{% endblock %}

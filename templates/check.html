@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}单条检测 - 输血申请血型互斥CSP实时拦截器{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">🔍 单条输血申请检测</h1>
+
+    <form id="checkForm" class="form-row">
+        <div style="flex: 1;">
+            <h4 style="color: #2c5282; margin-bottom: 1rem;">患者信息</h4>
+
+            <div class="form-group">
+                <label class="form-label">患者ID *</label>
+                <input type="text" name="patient_id" class="form-input" value="P001" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">姓名</label>
+                <input type="text" name="name" class="form-input" placeholder="张三">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">性别</label>
+                    <select name="sex" class="form-select">
+                        <option value="男" selected>男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">年龄</label>
+                    <input type="number" name="age" class="form-input" value="35">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">ABO血型 *</label>
+                    <select name="blood_type" class="form-select" required>
+                        <option value="A" selected>A型</option>
+                        <option value="B">B型</option>
+                        <option value="AB">AB型</option>
+                        <option value="O">O型</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Rh因子 *</label>
+                    <select name="rh_factor" class="form-select" required>
+                        <option value="positive" selected>Rh阳性(+)</option>
+                        <option value="negative">Rh阴性(-)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">抗体筛查结果</label>
+                <select name="antibody_screen" class="form-select">
+                    <option value="阴性" selected>阴性</option>
+                    <option value="阳性">阳性</option>
+                    <option value="抗D(+)" selected>抗D(+)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">妊娠状态（仅对女性）</label>
+                <select name="pregnancy_status" class="form-select">
+                    <option value="未妊娠" selected>未妊娠</option>
+                    <option value="妊娠中">妊娠中</option>
+                    <option value="有妊娠史">有妊娠史</option>
+                    <option value="有Rh阳性胎儿妊娠史">有Rh阳性胎儿妊娠史</option>
+                    <option value="绝经">绝经</option>
+                    <option value="不详">不详</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="flex: 1;">
+            <h4 style="color: #2c5282; margin-bottom: 1rem;">输血申请信息</h4>
+
+            <div class="form-group">
+                <label class="form-label">申请单号 *</label>
+                <input type="text" name="request_id" class="form-input" value="R001" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">血液成分</label>
+                    <select name="blood_component" class="form-select">
+                        <option value="红细胞" selected>红细胞</option>
+                        <option value="血浆">血浆</option>
+                        <option value="血小板">血小板</option>
+                        <option value="全血">全血</option>
+                        <option value="冷沉淀">冷沉淀</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">申请血量(ml)</label>
+                    <input type="number" name="volume" class="form-input" value="200">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">急迫程度</label>
+                <select name="urgency" class="form-select">
+                    <option value="常规" selected>常规</option>
+                    <option value="紧急">紧急</option>
+                    <option value="急诊">急诊</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">供血者ABO血型 *</label>
+                    <select name="donor_blood_type" class="form-select" required>
+                        <option value="A">A型</option>
+                        <option value="B">B型</option>
+                        <option value="AB">AB型</option>
+                        <option value="O" selected>O型</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">供血者Rh因子 *</label>
+                    <select name="donor_rh" class="form-select" required>
+                        <option value="positive" selected>Rh阳性(+)</option>
+                        <option value="negative">Rh阴性(-)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">主侧交叉配血</label>
+                    <select name="major_crossmatch" class="form-select">
+                        <option value="阴性" selected>阴性</option>
+                        <option value="阳性">阳性</option>
+                        <option value="弱阳性">弱阳性</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">次侧交叉配血</label>
+                    <select name="minor_crossmatch" class="form-select">
+                        <option value="阴性" selected>阴性</option>
+                        <option value="阳性">阳性</option>
+                        <option value="弱阳性">弱阳性</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">临床诊断</label>
+                <input type="text" name="clinical_diagnosis" class="form-input" placeholder="贫血症">
+            </div>
+        </div>
+    </form>
+
+    <div style="margin-top: 1.5rem; text-align: center;">
+        <button type="submit" form="checkForm" class="btn btn-primary" style="padding: 0.8rem 2rem; font-size: 1rem;">
+            🔍 开始检测
+        </button>
+    </div>
+</div>
+
+<div class="card" id="resultCard" style="display: none;">
+    <h2 class="card-title">📋 检测结果</h2>
+    <div id="resultContent"></div>
+</div>
+
+<script>
+document.getElementById('checkForm').onsubmit = async function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData.entries());
+
+    try {
+        const resp = await fetch('/api/check', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        const result = await resp.json();
+
+        const resultCard = document.getElementById('resultCard');
+        const resultContent = document.getElementById('resultContent');
+
+        if (result.success) {
+            const report = result.data;
+            if (report.should_block) {
+                let html = '<div class="alert alert-danger"><strong>✗ 拦截！</strong>发现 ' + report.total_violations + ' 项违规</div>';
+                html += '<div style="margin-top: 1rem;">';
+
+                report.ledger_entries.forEach(function(entry, i) {
+                    var severityColor = entry['严重程度'] === '极高' || entry['严重程度'] === '高' ? '#e53e3e' :
+                                        entry['严重程度'] === '中高' || entry['严重程度'] === '中' ? '#dd6b20' : '#38a169';
+                    html += '<div style="background: #fff5f5; border: 1px solid #fc8181; border-radius: 8px; padding: 1rem; margin-bottom: 0.5rem;">';
+                    html += '<strong style="color: #c53030;">[' + entry['序号'] + '] ' + entry['违规类型'] + '</strong>';
+                    html += '<p style="margin: 0.5rem 0;"><strong>严重程度：</strong><span style="color:' + severityColor + '">' + entry['严重程度'] + '</span></p>';
+                    html += '<p style="margin: 0.5rem 0;"><strong>违规描述：</strong>' + entry['违规描述'] + '</p>';
+                    html += '<p style="margin: 0.5rem 0;"><strong>整改建议：</strong>' + entry['整改建议'] + '</p>';
+                    html += '</div>';
+                });
+
+                html += '</div>';
+                html += '<div style="margin-top: 1rem; padding: 1rem; background: #edf2f7; border-radius: 8px;">';
+                html += '<strong>汇总：</strong> ' + report.summary.decision + ' | 违规总数: ' + report.summary.total_count;
+                html += '</div>';
+                resultContent.innerHTML = html;
+            } else {
+                resultContent.innerHTML = '<div class="alert alert-success"><strong>✓ 检测通过</strong>：该输血申请符合规则</div>';
+            }
+            resultCard.style.display = 'block';
+        } else {
+            resultContent.innerHTML = '<div class="alert alert-danger"><strong>错误：</strong>' + result.error + '</div>';
+            resultCard.style.display = 'block';
+        }
+    } catch (err) {
+        alert('请求失败: ' + err.message);
+    }
+};
+</script>
+{% endblock %}

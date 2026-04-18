@@ -1,0 +1,5 @@
+python-constraint>=1.4.0
+click>=8.0
+flask>=2.0
+pandas>=1.5
+pytest>=7.0

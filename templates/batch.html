@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}批量上传 - 输血申请血型互斥CSP实时拦截器{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="card-title">📁 批量上传检测</h1>
+
+    <form id="uploadForm" enctype="multipart/form-data" style="max-width: 500px;">
+        <div class="form-group">
+            <label class="form-label">选择CSV/Excel文件</label>
+            <input type="file" name="file" id="fileInput" accept=".csv,.xlsx,.xls" required style="display: none;" onchange="document.getElementById('fileName').textContent = this.files[0]?.name || '未选择文件'">
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('fileInput').click()">选择文件</button>
+                <span id="fileName" style="color: #888;">未选择文件</span>
+            </div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.8rem 2rem;">
+                📤 上传并检测
+            </button>
+        </div>
+    </form>
+
+    <div id="progress" style="display: none; margin-top: 1.5rem;">
+        <div style="background: #e8edf4; border-radius: 4px; height: 20px; overflow: hidden;">
+            <div id="progressBar" style="background: #2c5282; height: 100%; width: 0%; transition: width 0.3s;"></div>
+        </div>
+        <p id="progressText" style="margin-top: 0.5rem; color: #666; font-size: 0.9rem;">处理中...</p>
+    </div>
+</div>
+
+<div class="card" id="resultCard" style="display: none;">
+    <h2 class="card-title">📊 批量检测结果</h2>
+    <div id="resultContent"></div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">📝 文件格式说明</h2>
+    <p style="margin-bottom: 1rem; color: #666;">上传的CSV/Excel文件应包含以下列：</p>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: #f7fafc;">
+                    <th style="padding: 0.5rem; text-align: left; border: 1px solid #ddd;">列名</th>
+                    <th style="padding: 0.5rem; text-align: left; border: 1px solid #ddd;">说明</th>
+                    <th style="padding: 0.5rem; text-align: left; border: 1px solid #ddd;">示例</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">patient_id</td><td style="padding: 0.5rem; border: 1px solid #ddd;">患者ID</td><td style="padding: 0.5rem; border: 1px solid #ddd;">P001</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">name</td><td style="padding: 0.5rem; border: 1px solid #ddd;">姓名</td><td style="padding: 0.5rem; border: 1px solid #ddd;">张三</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">sex</td><td style="padding: 0.5rem; border: 1px solid #ddd;">性别</td><td style="padding: 0.5rem; border: 1px solid #ddd;">男/女</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">age</td><td style="padding: 0.5rem; border: 1px solid #ddd;">年龄</td><td style="padding: 0.5rem; border: 1px solid #ddd;">35</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">blood_type</td><td style="padding: 0.5rem; border: 1px solid #ddd;">ABO血型</td><td style="padding: 0.5rem; border: 1px solid #ddd;">A/B/AB/O</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">rh_factor</td><td style="padding: 0.5rem; border: 1px solid #ddd;">Rh因子</td><td style="padding: 0.5rem; border: 1px solid #ddd;">positive/negative</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">antibody_screen</td><td style="padding: 0.5rem; border: 1px solid #ddd;">抗体筛查</td><td style="padding: 0.5rem; border: 1px solid #ddd;">阴性/阳性</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">pregnancy_status</td><td style="padding: 0.5rem; border: 1px solid #ddd;">妊娠状态</td><td style="padding: 0.5rem; border: 1px solid #ddd;">未妊娠/妊娠中</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">request_id</td><td style="padding: 0.5rem; border: 1px solid #ddd;">申请单号</td><td style="padding: 0.5rem; border: 1px solid #ddd;">R001</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">blood_component</td><td style="padding: 0.5rem; border: 1px solid #ddd;">血液成分</td><td style="padding: 0.5rem; border: 1px solid #ddd;">红细胞/血浆</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">volume</td><td style="padding: 0.5rem; border: 1px solid #ddd;">申请血量(ml)</td><td style="padding: 0.5rem; border: 1px solid #ddd;">200</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">urgency</td><td style="padding: 0.5rem; border: 1px solid #ddd;">急迫程度</td><td style="padding: 0.5rem; border: 1px solid #ddd;">常规/紧急/急诊</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">donor_blood_type</td><td style="padding: 0.5rem; border: 1px solid #ddd;">供血者血型</td><td style="padding: 0.5rem; border: 1px solid #ddd;">A/B/AB/O</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">donor_rh</td><td style="padding: 0.5rem; border: 1px solid #ddd;">供血者Rh</td><td style="padding: 0.5rem; border: 1px solid #ddd;">positive/negative</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">major_crossmatch</td><td style="padding: 0.5rem; border: 1px solid #ddd;">主侧交叉配血</td><td style="padding: 0.5rem; border: 1px solid #ddd;">阴性/阳性</td></tr>
+                <tr><td style="padding: 0.5rem; border: 1px solid #ddd;">minor_crossmatch</td><td style="padding: 0.5rem; border: 1px solid #ddd;">次侧交叉配血</td><td style="padding: 0.5rem; border: 1px solid #ddd;">阴性/阳性</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p style="margin-top: 1rem; color: #888; font-size: 0.85rem;">
+        提示：可先下载示例文件查看格式 →
+        <a href="/data/sample_requests.csv" download style="color: #2c5282;">sample_requests.csv</a>
+    </p>
+</div>
+
+<script>
+document.getElementById('uploadForm').onsubmit = async function(e) {
+    e.preventDefault();
+
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+    if (!file) {
+        alert('请先选择文件');
+        return;
+    }
+
+    const progressDiv = document.getElementById('progress');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    progressDiv.style.display = 'block';
+    progressBar.style.width = '30%';
+    progressText.textContent = '上传文件中...';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+        const resp = await fetch('/api/batch-upload', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await resp.json();
+
+        progressBar.style.width = '100%';
+        progressText.textContent = '处理完成！';
+
+        if (result.success) {
+            let html = '<div class="alert alert-info"><strong>处理完成！</strong> 共 ' + result.total + ' 条记录</div>';
+
+            // 统计违规
+            let totalViolations = 0;
+            let violationTypes = {};
+            result.results.forEach(function(r) {
+                if (r.total_violations > 0) {
+                    totalViolations += r.total_violations;
+                    r.ledger_entries?.forEach(function(e) {
+                        violationTypes[e['违规类型']] = (violationTypes[e['违规类型']] || 0) + 1;
+                    });
+                }
+            });
+
+            if (totalViolations > 0) {
+                html += '<div class="alert alert-danger"><strong>发现 ' + totalViolations + ' 项违规</strong></div>';
+                html += '<h4 style="margin: 1rem 0 0.5rem;">违规类型分布：</h4><ul>';
+                for (const [type, count] of Object.entries(violationTypes)) {
+                    html += '<li>' + type + ': ' + count + '</li>';
+                }
+                html += '</ul>';
+            } else {
+                html += '<div class="alert alert-success"><strong>全部通过！</strong> 未发现违规记录</div>';
+            }
+
+            document.getElementById('resultContent').innerHTML = html;
+        } else {
+            document.getElementById('resultContent').innerHTML = '<div class="alert alert-danger"><strong>错误：</strong>' + result.error + '</div>';
+        }
+        document.getElementById('resultCard').style.display = 'block';
+    } catch (err) {
+        alert('请求失败: ' + err.message);
+    }
+};
+</script>
+{% endblock %}
